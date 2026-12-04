@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#0a0a0f" />
+    <meta
+      name="description"
+      content="An infinite 3D museum hallway showcasing works and achievements."
+    />
+    <title>The Sridhar Museum — Portfolio</title>
+  </head>
+  <body>
+    <canvas id="scene"></canvas>
+
+    <div id="intro" class="overlay">
+      <div class="intro-inner">
+        <p class="eyebrow">Portfolio</p>
+        <h1>The Sridhar Museum</h1>
+        <p class="tagline">
+          A never-ending hallway of works &amp; achievements.
+        </p>
+
+        <button id="enter" type="button">Enter the museum</button>
+
+        <div class="controls-legend">
+          <div class="legend-item">
+            <span class="legend-key">Desktop</span>
+            <span>WASD to walk · Move mouse to look · Click exhibits to inspect</span>
+          </div>
+          <div class="legend-item">
+            <span class="legend-key">Mobile</span>
+            <span>Joystick to walk · Drag to look · Tap exhibits to inspect</span>
+          </div>
+        </div>
+      </div>
+      <p class="credit">Best experienced with sound off and curiosity on.</p>
+    </div>
+
+    <div id="hud" class="hidden">
+      <div class="hud-top">
+        <span class="hud-brand">The Sridhar Museum</span>
+        <button id="help" type="button" aria-label="Show controls">?</button>
+      </div>
+
+      <div id="crosshair" class="crosshair"></div>
+
+      <div id="hint" class="hint">
+        <span class="hint-desktop">WASD to walk · Mouse to look · Click an exhibit to inspect</span>
+        <span class="hint-mobile">Use the joystick to walk · Drag to look · Tap an exhibit</span>
+      </div>
+
+      <div id="resume" class="resume hidden">Click to look around</div>
+
+      <div id="joystick" class="joystick hidden">
+        <div id="joystick-knob" class="joystick-knob"></div>
+      </div>
+    </div>
+
+    <div id="modal" class="modal hidden" role="dialog" aria-modal="true">
+      <div class="modal-backdrop"></div>
+      <article class="modal-card">
+        <button id="modal-close" class="modal-close" type="button" aria-label="Close">×</button>
+        <p id="modal-kind" class="modal-kind"></p>
+        <h2 id="modal-title" class="modal-title"></h2>
+        <p id="modal-meta" class="modal-meta"></p>
+        <p id="modal-desc" class="modal-desc"></p>
+        <p class="modal-note">Placeholder exhibit — replace with your real work in <code>src/content.js</code>.</p>
+      </article>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
