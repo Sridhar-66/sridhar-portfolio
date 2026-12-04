@@ -20,7 +20,7 @@ renderer.toneMappingExposure = 1.05
 
 const scene = new THREE.Scene()
 scene.background = new THREE.Color(0xe6dcc8)
-scene.fog = new THREE.Fog(0xe6dcc8, 15, 47)
+scene.fog = new THREE.Fog(0xe6dcc8, 10, 41)
 scene.environment = createEnvironment(renderer)
 scene.environmentIntensity = 0.6
 
