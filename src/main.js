@@ -16,11 +16,13 @@ renderer.setPixelRatio(Math.min(window.devicePixelRatio, isTouch ? 1.75 : 2))
 renderer.setSize(window.innerWidth, window.innerHeight)
 renderer.outputColorSpace = THREE.SRGBColorSpace
 renderer.toneMapping = THREE.ACESFilmicToneMapping
-renderer.toneMappingExposure = 1.15
+renderer.toneMappingExposure = 1.05
 
 const scene = new THREE.Scene()
-scene.background = new THREE.Color(0x0a0a0f)
-scene.fog = new THREE.Fog(0x0a0a0f, 14, 46)
+scene.background = new THREE.Color(0xe6dcc8)
+scene.fog = new THREE.Fog(0xe6dcc8, 15, 47)
+scene.environment = createEnvironment(renderer)
+scene.environmentIntensity = 0.6
 
 const camera = new THREE.PerspectiveCamera(
   70,
@@ -49,6 +51,7 @@ const modalTitle = document.getElementById('modal-title')
 const modalMeta = document.getElementById('modal-meta')
 const modalDesc = document.getElementById('modal-desc')
 const modalClose = document.getElementById('modal-close')
+const modalCard = modal.querySelector('.modal-card')
 const modalBackdrop = modal.querySelector('.modal-backdrop')
 
 let started = false
@@ -86,6 +89,7 @@ function openModal(index) {
   player.setEnabled(false)
   player.exitLock()
 
+  modalCard.style.setProperty('--accent', item.accent || '#a9854a')
   modalKind.textContent = item.kind
   modalTitle.textContent = item.title
   modalMeta.textContent = item.meta
@@ -147,6 +151,31 @@ window.addEventListener('resize', () => {
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, isTouch ? 1.75 : 2))
   renderer.setSize(window.innerWidth, window.innerHeight)
 })
+
+function createEnvironment(renderer) {
+  const canvas = document.createElement('canvas')
+  canvas.width = 256
+  canvas.height = 128
+  const ctx = canvas.getContext('2d')
+
+  const grad = ctx.createLinearGradient(0, 0, 0, 128)
+  grad.addColorStop(0, '#fff9ee')
+  grad.addColorStop(0.5, '#efe4cd')
+  grad.addColorStop(1, '#c9b696')
+  ctx.fillStyle = grad
+  ctx.fillRect(0, 0, 256, 128)
+
+  const tex = new THREE.CanvasTexture(canvas)
+  tex.mapping = THREE.EquirectangularReflectionMapping
+  tex.colorSpace = THREE.SRGBColorSpace
+
+  const pmrem = new THREE.PMREMGenerator(renderer)
+  const env = pmrem.fromEquirectangular(tex).texture
+
+  tex.dispose()
+  pmrem.dispose()
+  return env
+}
 
 const clock = new THREE.Clock()
 

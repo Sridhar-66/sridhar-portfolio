@@ -21,16 +21,16 @@ export class Museum {
     this.buildShared()
     this.buildLighting()
     this.buildSegments()
-    this.buildDust()
   }
 
   buildShared() {
     this.floorGeo = new THREE.PlaneGeometry(WIDTH, LENGTH)
     this.ceilGeo = new THREE.PlaneGeometry(WIDTH, LENGTH)
     this.wallGeo = new THREE.PlaneGeometry(LENGTH, HEIGHT)
+    this.runnerGeo = new THREE.PlaneGeometry(2.2, LENGTH)
     this.lightGeo = new THREE.PlaneGeometry(2.6, 1.1)
     this.picGeo = new THREE.PlaneGeometry(2.2, 1.5)
-    this.frameGeo = new THREE.BoxGeometry(2.44, 1.74, 0.08)
+    this.frameGeo = new THREE.BoxGeometry(2.44, 1.74, 0.09)
 
     const wallTex = createWallTexture()
     wallTex.wrapS = THREE.RepeatWrapping
@@ -46,27 +46,36 @@ export class Museum {
     floorTex.colorSpace = THREE.SRGBColorSpace
     floorTex.anisotropy = this.maxAniso
 
+    const runnerTex = createRunnerTexture()
+    runnerTex.colorSpace = THREE.SRGBColorSpace
+    runnerTex.anisotropy = this.maxAniso
+
     this.wallMat = new THREE.MeshStandardMaterial({
       map: wallTex,
-      roughness: 0.92,
+      roughness: 0.86,
       metalness: 0.04
     })
     this.floorMat = new THREE.MeshStandardMaterial({
       map: floorTex,
-      roughness: 0.55,
-      metalness: 0.25
+      roughness: 0.32,
+      metalness: 0.12
     })
     this.ceilMat = new THREE.MeshStandardMaterial({
-      color: 0x0a0a10,
+      color: 0xf1e8d6,
       roughness: 1,
       metalness: 0
     })
+    this.runnerMat = new THREE.MeshStandardMaterial({
+      map: runnerTex,
+      roughness: 0.95,
+      metalness: 0
+    })
     this.frameMat = new THREE.MeshStandardMaterial({
-      color: 0x241f16,
-      metalness: 0.6,
-      roughness: 0.42,
-      emissive: 0x1a1408,
-      emissiveIntensity: 0.7
+      color: 0xc29a46,
+      metalness: 0.45,
+      roughness: 0.34,
+      emissive: 0x3a2a0c,
+      emissiveIntensity: 0.42
     })
 
     const lightTex = createLightTexture()
@@ -77,20 +86,20 @@ export class Museum {
       blending: THREE.AdditiveBlending,
       depthWrite: false,
       toneMapped: false,
-      opacity: 0.95
+      opacity: 0.75
     })
   }
 
   buildLighting() {
-    this.scene.add(new THREE.AmbientLight(0x34344a, 0.85))
-    this.scene.add(new THREE.HemisphereLight(0x6a6a86, 0x08080c, 0.7))
+    this.scene.add(new THREE.AmbientLight(0xfff3df, 0.75))
+    this.scene.add(new THREE.HemisphereLight(0xfff8ec, 0xbfa985, 0.85))
 
-    const key = new THREE.DirectionalLight(0xffe3bc, 1.1)
-    key.position.set(3, 9, 5)
+    const key = new THREE.DirectionalLight(0xfff0d2, 1.55)
+    key.position.set(4, 10, 6)
     this.scene.add(key)
 
-    const fill = new THREE.DirectionalLight(0x8090c0, 0.35)
-    fill.position.set(-4, 4, -6)
+    const fill = new THREE.DirectionalLight(0xffe6c2, 0.5)
+    fill.position.set(-5, 5, -7)
     this.scene.add(fill)
   }
 
@@ -110,6 +119,11 @@ export class Museum {
     const floor = new THREE.Mesh(this.floorGeo, this.floorMat)
     floor.rotation.x = -Math.PI / 2
     seg.add(floor)
+
+    const runner = new THREE.Mesh(this.runnerGeo, this.runnerMat)
+    runner.rotation.x = -Math.PI / 2
+    runner.position.y = 0.02
+    seg.add(runner)
 
     const ceil = new THREE.Mesh(this.ceilGeo, this.ceilMat)
     ceil.rotation.x = Math.PI / 2
@@ -145,7 +159,7 @@ export class Museum {
 
       const pictureMat = new THREE.MeshBasicMaterial({ toneMapped: false })
       const picture = new THREE.Mesh(this.picGeo, pictureMat)
-      picture.position.z = 0.06
+      picture.position.z = 0.065
 
       group.add(frame)
       group.add(picture)
@@ -164,33 +178,6 @@ export class Museum {
     }
 
     seg.userData.slots = slots
-  }
-
-  buildDust() {
-    const count = 220
-    const positions = new Float32Array(count * 3)
-
-    for (let i = 0; i < count; i += 1) {
-      positions[i * 3] = (Math.random() - 0.5) * WIDTH
-      positions[i * 3 + 1] = 0.2 + Math.random() * (HEIGHT - 0.4)
-      positions[i * 3 + 2] = -30 + Math.random() * 40
-    }
-
-    const geo = new THREE.BufferGeometry()
-    geo.setAttribute('position', new THREE.BufferAttribute(positions, 3))
-
-    const mat = new THREE.PointsMaterial({
-      color: 0xffe9c4,
-      size: 0.022,
-      transparent: true,
-      opacity: 0.35,
-      depthWrite: false,
-      blending: THREE.AdditiveBlending,
-      sizeAttenuation: true
-    })
-
-    this.dust = new THREE.Points(geo, mat)
-    this.scene.add(this.dust)
   }
 
   getTexture(index) {
@@ -230,11 +217,6 @@ export class Museum {
         this.assign(seg)
       }
     }
-
-    if (this.dust) {
-      this.dust.position.z = playerZ
-      this.dust.rotation.y += 0.0006
-    }
   }
 }
 
@@ -247,40 +229,71 @@ function createWallTexture() {
   const ctx = canvas.getContext('2d')
 
   const grad = ctx.createLinearGradient(0, 0, 0, h)
-  grad.addColorStop(0, '#0d0d13')
-  grad.addColorStop(0.5, '#181820')
-  grad.addColorStop(1, '#101016')
+  grad.addColorStop(0, '#f6f0e3')
+  grad.addColorStop(0.5, '#ece2d0')
+  grad.addColorStop(1, '#dbcdb3')
   ctx.fillStyle = grad
   ctx.fillRect(0, 0, w, h)
 
+  for (let px = 0; px < w; px += 256) {
+    ctx.strokeStyle = 'rgba(146, 116, 68, 0.22)'
+    ctx.lineWidth = 2
+    ctx.strokeRect(px + 36, 82, 184, 300)
+
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.4)'
+    ctx.lineWidth = 1
+    ctx.strokeRect(px + 39, 85, 178, 294)
+
+    ctx.strokeStyle = 'rgba(146, 116, 68, 0.2)'
+    ctx.lineWidth = 2
+    ctx.strokeRect(px + 36, 470, 184, 170)
+
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.32)'
+    ctx.lineWidth = 1
+    ctx.strokeRect(px + 39, 473, 178, 164)
+  }
+
   for (let x = 0; x <= w; x += 256) {
-    ctx.strokeStyle = 'rgba(0, 0, 0, 0.55)'
-    ctx.lineWidth = 4
+    ctx.strokeStyle = 'rgba(120, 95, 55, 0.16)'
+    ctx.lineWidth = 3
     ctx.beginPath()
     ctx.moveTo(x + 0.5, 0)
     ctx.lineTo(x + 0.5, h)
     ctx.stroke()
-
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.035)'
-    ctx.lineWidth = 1
-    ctx.beginPath()
-    ctx.moveTo(x + 4.5, 0)
-    ctx.lineTo(x + 4.5, h)
-    ctx.stroke()
   }
 
-  ctx.fillStyle = 'rgba(0, 0, 0, 0.35)'
-  ctx.fillRect(0, h * 0.74, w, h * 0.26)
-
-  ctx.strokeStyle = 'rgba(217, 184, 121, 0.1)'
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.28)'
+  ctx.fillRect(0, 0, w, 26)
+  ctx.strokeStyle = 'rgba(169, 133, 74, 0.4)'
   ctx.lineWidth = 2
   ctx.beginPath()
-  ctx.moveTo(0, h * 0.74)
-  ctx.lineTo(w, h * 0.74)
+  ctx.moveTo(0, 30)
+  ctx.lineTo(w, 30)
   ctx.stroke()
 
-  ctx.fillStyle = 'rgba(0, 0, 0, 0.6)'
+  ctx.fillStyle = 'rgba(120, 95, 55, 0.1)'
+  ctx.fillRect(0, 540, w, 16)
+  ctx.strokeStyle = 'rgba(169, 133, 74, 0.45)'
+  ctx.lineWidth = 2
+  ctx.beginPath()
+  ctx.moveTo(0, 542)
+  ctx.lineTo(w, 542)
+  ctx.stroke()
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.4)'
+  ctx.lineWidth = 1
+  ctx.beginPath()
+  ctx.moveTo(0, 546)
+  ctx.lineTo(w, 546)
+  ctx.stroke()
+
+  ctx.fillStyle = 'rgba(120, 95, 55, 0.16)'
   ctx.fillRect(0, h - 34, w, 34)
+  ctx.strokeStyle = 'rgba(169, 133, 74, 0.35)'
+  ctx.lineWidth = 2
+  ctx.beginPath()
+  ctx.moveTo(0, h - 36)
+  ctx.lineTo(w, h - 36)
+  ctx.stroke()
 
   return new THREE.CanvasTexture(canvas)
 }
@@ -292,30 +305,117 @@ function createFloorTexture() {
   canvas.height = size
   const ctx = canvas.getContext('2d')
 
-  ctx.fillStyle = '#0b0b10'
-  ctx.fillRect(0, 0, size, size)
-
   const tile = size / 2
   for (let ty = 0; ty < 2; ty += 1) {
     for (let tx = 0; tx < 2; tx += 1) {
-      const shade = 14 + Math.floor(Math.random() * 6)
-      ctx.fillStyle = `rgb(${shade}, ${shade}, ${shade + 4})`
-      ctx.fillRect(tx * tile + 3, ty * tile + 3, tile - 6, tile - 6)
+      const light = (tx + ty) % 2 === 0
+      const base = light ? '#efe7d7' : '#e4d8c2'
+      ctx.fillStyle = base
+      ctx.fillRect(tx * tile, ty * tile, tile, tile)
 
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.03)'
-      ctx.lineWidth = 1
-      ctx.strokeRect(tx * tile + 8, ty * tile + 8, tile - 16, tile - 16)
+      for (let v = 0; v < 5; v += 1) {
+        const x0 = tx * tile + Math.random() * tile
+        const y0 = ty * tile + Math.random() * tile
+        ctx.strokeStyle = light
+          ? 'rgba(150, 128, 96, 0.16)'
+          : 'rgba(120, 100, 70, 0.18)'
+        ctx.lineWidth = 0.6 + Math.random() * 1.4
+        ctx.beginPath()
+        ctx.moveTo(x0, y0)
+        ctx.bezierCurveTo(
+          x0 + (Math.random() - 0.5) * 90,
+          y0 + (Math.random() - 0.5) * 90,
+          x0 + (Math.random() - 0.5) * 140,
+          y0 + (Math.random() - 0.5) * 140,
+          x0 + (Math.random() - 0.5) * 180,
+          y0 + (Math.random() - 0.5) * 180
+        )
+        ctx.stroke()
+      }
+
+      const sheen = ctx.createLinearGradient(
+        tx * tile,
+        ty * tile,
+        tx * tile + tile,
+        ty * tile + tile
+      )
+      sheen.addColorStop(0, 'rgba(255, 255, 255, 0.18)')
+      sheen.addColorStop(0.5, 'rgba(255, 255, 255, 0)')
+      sheen.addColorStop(1, 'rgba(140, 118, 84, 0.08)')
+      ctx.fillStyle = sheen
+      ctx.fillRect(tx * tile, ty * tile, tile, tile)
     }
   }
 
-  ctx.strokeStyle = 'rgba(0, 0, 0, 0.7)'
-  ctx.lineWidth = 6
+  ctx.strokeStyle = 'rgba(150, 128, 96, 0.5)'
+  ctx.lineWidth = 2
   ctx.beginPath()
   ctx.moveTo(tile, 0)
   ctx.lineTo(tile, size)
   ctx.moveTo(0, tile)
   ctx.lineTo(size, tile)
   ctx.stroke()
+
+  return new THREE.CanvasTexture(canvas)
+}
+
+function createRunnerTexture() {
+  const w = 256
+  const h = 1024
+  const canvas = document.createElement('canvas')
+  canvas.width = w
+  canvas.height = h
+  const ctx = canvas.getContext('2d')
+
+  const base = ctx.createLinearGradient(0, 0, w, 0)
+  base.addColorStop(0, '#532528')
+  base.addColorStop(0.5, '#63302f')
+  base.addColorStop(1, '#532528')
+  ctx.fillStyle = base
+  ctx.fillRect(0, 0, w, h)
+
+  for (let y = 0; y < h; y += 4) {
+    ctx.strokeStyle = y % 8 === 0 ? 'rgba(255, 220, 200, 0.03)' : 'rgba(0, 0, 0, 0.04)'
+    ctx.lineWidth = 1
+    ctx.beginPath()
+    ctx.moveTo(0, y)
+    ctx.lineTo(w, y)
+    ctx.stroke()
+  }
+
+  const border = '#c8a55e'
+  ctx.strokeStyle = border
+  ctx.lineWidth = 4
+  ctx.strokeRect(10, 0, w - 20, h)
+  ctx.lineWidth = 1.5
+  ctx.strokeRect(22, 0, w - 44, h)
+
+  for (let block = 0; block < 4; block += 1) {
+    const cy = block * 256 + 128
+    const cx = w / 2
+
+    ctx.strokeStyle = 'rgba(200, 165, 94, 0.65)'
+    ctx.lineWidth = 2
+    ctx.beginPath()
+    ctx.moveTo(cx, cy - 52)
+    ctx.lineTo(cx + 34, cy)
+    ctx.lineTo(cx, cy + 52)
+    ctx.lineTo(cx - 34, cy)
+    ctx.closePath()
+    ctx.stroke()
+
+    ctx.beginPath()
+    ctx.arc(cx, cy, 7, 0, Math.PI * 2)
+    ctx.stroke()
+
+    ctx.strokeStyle = 'rgba(200, 165, 94, 0.3)'
+    ctx.beginPath()
+    ctx.moveTo(cx - 60, cy)
+    ctx.lineTo(cx - 44, cy)
+    ctx.moveTo(cx + 44, cy)
+    ctx.lineTo(cx + 60, cy)
+    ctx.stroke()
+  }
 
   return new THREE.CanvasTexture(canvas)
 }
@@ -329,10 +429,10 @@ function createLightTexture() {
   const ctx = canvas.getContext('2d')
 
   const grad = ctx.createRadialGradient(w / 2, h / 2, 2, w / 2, h / 2, w / 2)
-  grad.addColorStop(0, 'rgba(255, 246, 224, 1)')
-  grad.addColorStop(0.22, 'rgba(255, 236, 198, 0.8)')
-  grad.addColorStop(0.55, 'rgba(255, 224, 170, 0.22)')
-  grad.addColorStop(1, 'rgba(255, 224, 170, 0)')
+  grad.addColorStop(0, 'rgba(255, 248, 232, 1)')
+  grad.addColorStop(0.25, 'rgba(255, 241, 214, 0.72)')
+  grad.addColorStop(0.6, 'rgba(255, 235, 200, 0.18)')
+  grad.addColorStop(1, 'rgba(255, 235, 200, 0)')
   ctx.fillStyle = grad
   ctx.fillRect(0, 0, w, h)
 
@@ -344,54 +444,55 @@ function drawExhibit(item, w, h) {
   canvas.width = w
   canvas.height = h
   const ctx = canvas.getContext('2d')
-  const accent = item.accent || '#d9b879'
+  const accent = item.accent || '#a9854a'
 
   const bg = ctx.createLinearGradient(0, 0, w, h)
-  bg.addColorStop(0, '#1c1b22')
-  bg.addColorStop(1, '#0c0c11')
+  bg.addColorStop(0, '#faf4e7')
+  bg.addColorStop(0.55, '#f1e7d4')
+  bg.addColorStop(1, '#e6d8bf')
   ctx.fillStyle = bg
   ctx.fillRect(0, 0, w, h)
 
-  const glow = ctx.createRadialGradient(w * 0.78, h * 0.2, 4, w * 0.78, h * 0.2, w * 0.72)
-  glow.addColorStop(0, hexA(accent, 0.3))
+  const glow = ctx.createRadialGradient(w * 0.78, h * 0.24, 6, w * 0.78, h * 0.24, w * 0.7)
+  glow.addColorStop(0, hexA(accent, 0.18))
   glow.addColorStop(1, hexA(accent, 0))
   ctx.fillStyle = glow
   ctx.fillRect(0, 0, w, h)
 
-  ctx.strokeStyle = hexA(accent, 0.55)
-  ctx.lineWidth = 2
-  ctx.strokeRect(11, 11, w - 22, h - 22)
+  ctx.strokeStyle = 'rgba(169, 133, 74, 0.75)'
+  ctx.lineWidth = 3
+  ctx.strokeRect(12, 12, w - 24, h - 24)
 
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.07)'
+  ctx.strokeStyle = 'rgba(120, 95, 55, 0.35)'
   ctx.lineWidth = 1
-  ctx.strokeRect(23, 23, w - 46, h - 46)
+  ctx.strokeRect(24, 24, w - 48, h - 48)
 
   ctx.save()
-  ctx.strokeStyle = hexA(accent, 0.5)
+  ctx.strokeStyle = hexA(accent, 0.55)
   ctx.lineWidth = 2
   ctx.beginPath()
-  ctx.arc(w * 0.8, h * 0.44, h * 0.26, 0, Math.PI * 2)
+  ctx.arc(w * 0.79, h * 0.42, h * 0.24, 0, Math.PI * 2)
   ctx.stroke()
   ctx.beginPath()
-  ctx.arc(w * 0.8, h * 0.44, h * 0.15, 0, Math.PI * 2)
+  ctx.arc(w * 0.79, h * 0.42, h * 0.15, 0, Math.PI * 2)
   ctx.stroke()
   ctx.beginPath()
-  ctx.moveTo(w * 0.62, h * 0.62)
-  ctx.lineTo(w * 0.98, h * 0.26)
+  ctx.moveTo(w * 0.62, h * 0.6)
+  ctx.lineTo(w * 0.96, h * 0.26)
   ctx.stroke()
   ctx.restore()
 
-  ctx.fillStyle = accent
-  ctx.font = '600 15px Inter, Arial, sans-serif'
-  drawSpaced(ctx, item.kind.toUpperCase(), 42, 82, 3.2)
+  ctx.fillStyle = '#8a6a2f'
+  ctx.font = '600 15px Georgia, serif'
+  drawSpaced(ctx, item.kind.toUpperCase(), 44, 84, 3.6)
 
-  ctx.fillStyle = '#f4efe6'
+  ctx.fillStyle = '#3a3125'
   ctx.font = '500 46px Georgia, "Times New Roman", serif'
-  wrapText(ctx, item.title, 42, 158, w * 0.56, 54)
+  wrapText(ctx, item.title, 44, 160, w * 0.54, 54)
 
-  ctx.fillStyle = 'rgba(244, 239, 230, 0.62)'
+  ctx.fillStyle = 'rgba(90, 74, 50, 0.75)'
   ctx.font = '400 18px Inter, Arial, sans-serif'
-  ctx.fillText(item.meta, 42, h - 48)
+  ctx.fillText(item.meta, 44, h - 48)
 
   return canvas
 }
